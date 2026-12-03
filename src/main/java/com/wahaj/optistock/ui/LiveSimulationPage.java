@@ -30,59 +30,111 @@ public class LiveSimulationPage extends JPanel {
 
     private final LiveSimulationEngine engine;
     private final DemandAnalyticsService analytics;
-    private final JComboBox<Scenario> scenarioBox = new JComboBox<>(Scenario.values());
-    private final JSpinner daysBox = new JSpinner(new SpinnerNumberModel(14, 1, 60, 1));
-    private final JSpinner demandBox = new JSpinner(new SpinnerNumberModel(20, 1, 1000, 1));
+
+    private final JComboBox<Scenario> scenarioBox =
+            new JComboBox<>(Scenario.values());
+
+    private final JSpinner daysBox =
+            new JSpinner(new SpinnerNumberModel(14, 1, 60, 1));
+
+    private final JSpinner demandBox =
+            new JSpinner(new SpinnerNumberModel(20, 1, 1000, 1));
+
     private final JTextField seedField = new JTextField("2026", 8);
-    private final JButton startButton = button("Start New Run", GREEN, Color.WHITE);
-    private final JButton nextButton = button("Next Day", NAVY, Color.WHITE);
-    private final JButton playButton = button("Auto Play", new Color(230, 247, 240), GREEN);
-    private final JButton runButton = button("Run All", new Color(236, 243, 247), INK);
-    private final JButton restartButton = button("Restart", new Color(236, 243, 247), INK);
-    private final JButton saveButton = button("Save Simulated Demand", NAVY, Color.WHITE);
+
+    private final JButton startButton =
+            button("Start New Run", GREEN, Color.WHITE);
+
+    private final JButton nextButton =
+            button("Next Day", NAVY, Color.WHITE);
+
+    private final JButton playButton =
+            button("Auto Play", new Color(230, 247, 240), GREEN);
+
+    private final JButton runButton =
+            button("Run All", new Color(236, 243, 247), INK);
+
+    private final JButton restartButton =
+            button("Restart", new Color(236, 243, 247), INK);
+
+    private final JButton saveButton =
+            button("Save Simulated Demand", NAVY, Color.WHITE);
+
     private final JLabel daysValue = new JLabel("—");
     private final JLabel soldValue = new JLabel("—");
     private final JLabel missedValue = new JLabel("—");
     private final JLabel transferredValue = new JLabel("—");
-    private final JLabel chartInfo = label("No simulation started", 11, Font.PLAIN, MUTED);
-    private final JLabel status = label("Ready", 12, Font.BOLD, INK);
-    private final JLabel progress = label("Waiting for simulation", 11, Font.PLAIN, MUTED);
+
+    private final JLabel chartInfo =
+            label("No simulation started", 11, Font.PLAIN, MUTED);
+
+    private final JLabel status =
+            label("Ready", 12, Font.BOLD, INK);
+
+    private final JLabel progress =
+            label("Waiting for simulation", 11, Font.PLAIN, MUTED);
+
     private final DefaultTableModel dailyModel = tableModel(
-            "Day", "Date", "Requested", "Sold", "Missed", "Transfers", "Low Stock");
+            "Day", "Date", "Requested", "Sold",
+            "Missed", "Transfers", "Low Stock"
+    );
+
     private final DefaultTableModel stockModel = tableModel(
-            "Location", "Product", "Type", "Quantity", "Minimum", "Status");
-    private final DefaultTableModel eventsModel = tableModel("Day", "Activity");
+            "Location", "Product", "Type",
+            "Quantity", "Minimum", "Status"
+    );
+
+    private final DefaultTableModel eventsModel =
+            tableModel("Day", "Activity");
+
     private final SimulationChart chart = new SimulationChart();
     private final Timer playTimer;
 
     private Settings lastSettings;
     private boolean busy;
     private boolean savedThisRun;
+    private boolean initialPreviewStarted;
 
-    public LiveSimulationPage(LiveSimulationEngine engine, DemandAnalyticsService analytics) {
+    public LiveSimulationPage(
+            LiveSimulationEngine engine,
+            DemandAnalyticsService analytics) {
+
         if (engine == null || analytics == null) {
-            throw new IllegalArgumentException("Simulation engine and demand service are required");
+            throw new IllegalArgumentException(
+                    "Simulation engine and demand service are required"
+            );
         }
 
         this.engine = engine;
         this.analytics = analytics;
-        this.playTimer = new Timer(700, e -> advanceOneDay());
+
+        playTimer = new Timer(700, e -> advanceOneDay());
 
         setBackground(BACKGROUND);
         setLayout(new BorderLayout(0, 7));
+
         add(buildTop(), BorderLayout.NORTH);
         add(buildResults(), BorderLayout.CENTER);
         add(buildFooter(), BorderLayout.SOUTH);
 
         scenarioBox.setRenderer(new DefaultListCellRenderer() {
             @Override
-            public Component getListCellRendererComponent(JList<?> list, Object value,
-                    int index, boolean selected, boolean focused) {
-                JLabel cell = (JLabel) super.getListCellRendererComponent(
-                        list, value, index, selected, focused);
+            public Component getListCellRendererComponent(
+                    JList<?> list,
+                    Object value,
+                    int index,
+                    boolean selected,
+                    boolean focused) {
+
+                JLabel cell = (JLabel)
+                        super.getListCellRendererComponent(
+                                list, value, index, selected, focused
+                        );
+
                 if (value instanceof Scenario scenario) {
                     cell.setText(scenarioName(scenario));
                 }
+
                 return cell;
             }
         });
@@ -110,10 +162,15 @@ public class LiveSimulationPage extends JPanel {
         titles.setOpaque(false);
         titles.setLayout(new BoxLayout(titles, BoxLayout.Y_AXIS));
 
-        titles.add(label("Scenario analysis",
-                12, Font.PLAIN, MUTED));
+        titles.add(label(
+                "Scenario analysis",
+                12,
+                Font.PLAIN,
+                MUTED
+        ));
 
         header.add(titles, BorderLayout.WEST);
+
         top.add(header);
         top.add(Box.createVerticalStrut(6));
 
@@ -121,30 +178,48 @@ public class LiveSimulationPage extends JPanel {
         controls.setLayout(new BoxLayout(controls, BoxLayout.Y_AXIS));
         controls.setAlignmentX(Component.LEFT_ALIGNMENT);
 
-        JPanel settingsRow = new JPanel(new FlowLayout(FlowLayout.LEFT, 10, 1));
+        JPanel settingsRow = new JPanel(
+                new FlowLayout(FlowLayout.LEFT, 10, 1)
+        );
+
         settingsRow.setOpaque(false);
         settingsRow.setAlignmentX(Component.LEFT_ALIGNMENT);
 
-        settingsRow.add(label("Scenario", 12, Font.BOLD, INK));
+        settingsRow.add(label(
+                "Scenario", 12, Font.BOLD, INK
+        ));
+
         scenarioBox.setPreferredSize(new Dimension(170, 29));
         settingsRow.add(scenarioBox);
 
-        settingsRow.add(label("Days", 12, Font.BOLD, INK));
+        settingsRow.add(label(
+                "Days", 12, Font.BOLD, INK
+        ));
+
         daysBox.setPreferredSize(new Dimension(57, 29));
         settingsRow.add(daysBox);
 
-        settingsRow.add(label("Daily demand", 12, Font.BOLD, INK));
+        settingsRow.add(label(
+                "Daily demand", 12, Font.BOLD, INK
+        ));
+
         demandBox.setPreferredSize(new Dimension(66, 29));
         settingsRow.add(demandBox);
 
-        settingsRow.add(label("Seed", 12, Font.BOLD, INK));
+        settingsRow.add(label(
+                "Seed", 12, Font.BOLD, INK
+        ));
+
         seedField.setPreferredSize(new Dimension(92, 29));
         settingsRow.add(seedField);
 
         controls.add(settingsRow);
         controls.add(Box.createVerticalStrut(7));
 
-        JPanel buttons = new JPanel(new FlowLayout(FlowLayout.LEFT, 8, 0));
+        JPanel buttons = new JPanel(
+                new FlowLayout(FlowLayout.LEFT, 8, 0)
+        );
+
         buttons.setOpaque(false);
         buttons.setAlignmentX(Component.LEFT_ALIGNMENT);
 
@@ -156,10 +231,14 @@ public class LiveSimulationPage extends JPanel {
         buttons.add(saveButton);
 
         controls.add(buttons);
+
         top.add(controls);
         top.add(Box.createVerticalStrut(6));
 
-        JPanel metrics = new JPanel(new GridLayout(1, 4, 11, 0));
+        JPanel metrics = new JPanel(
+                new GridLayout(1, 4, 11, 0)
+        );
+
         metrics.setOpaque(false);
         metrics.setAlignmentX(Component.LEFT_ALIGNMENT);
 
@@ -168,8 +247,13 @@ public class LiveSimulationPage extends JPanel {
         metrics.add(metric("Unmet Demand", missedValue));
         metrics.add(metric("Units Transferred", transferredValue));
 
-        metrics.setMaximumSize(new Dimension(Integer.MAX_VALUE, metrics.getPreferredSize().height + 4));
+        metrics.setMaximumSize(new Dimension(
+                Integer.MAX_VALUE,
+                metrics.getPreferredSize().height + 4
+        ));
+
         top.add(metrics);
+
         return top;
     }
 
@@ -179,15 +263,27 @@ public class LiveSimulationPage extends JPanel {
 
         JPanel graphHeader = new JPanel();
         graphHeader.setOpaque(false);
-        graphHeader.setLayout(new BoxLayout(graphHeader, BoxLayout.Y_AXIS));
-        graphHeader.add(label("Daily Demand and Sales", 15, Font.BOLD, INK));
+        graphHeader.setLayout(
+                new BoxLayout(graphHeader, BoxLayout.Y_AXIS)
+        );
+
+        graphHeader.add(label(
+                "Daily Demand and Sales",
+                15,
+                Font.BOLD,
+                INK
+        ));
+
         graphHeader.add(Box.createVerticalStrut(5));
         graphHeader.add(chartInfo);
 
         graphPanel.add(graphHeader, BorderLayout.NORTH);
         graphPanel.add(chart, BorderLayout.CENTER);
 
-        JPanel legend = new JPanel(new FlowLayout(FlowLayout.LEFT, 15, 0));
+        JPanel legend = new JPanel(
+                new FlowLayout(FlowLayout.LEFT, 15, 0)
+        );
+
         legend.setOpaque(false);
         legend.add(legendLabel("Requested", NAVY));
         legend.add(legendLabel("Sold", GREEN));
@@ -197,12 +293,21 @@ public class LiveSimulationPage extends JPanel {
 
         JTabbedPane tabs = new JTabbedPane();
         tabs.setFont(new Font("Segoe UI", Font.BOLD, 12));
+
         tabs.addTab("Daily Results", table(dailyModel));
         tabs.addTab("Virtual Stock", table(stockModel));
         tabs.addTab("Event Log", table(eventsModel));
 
-        tabs.insertTab("Demand Chart", null, graphPanel, null, 0);
+        tabs.insertTab(
+                "Demand Chart",
+                null,
+                graphPanel,
+                null,
+                0
+        );
+
         tabs.setSelectedIndex(0);
+
         return tabs;
     }
 
@@ -212,9 +317,11 @@ public class LiveSimulationPage extends JPanel {
 
         JPanel message = new JPanel();
         message.setOpaque(false);
-        message.setLayout(new BoxLayout(message, BoxLayout.Y_AXIS));
-        message.add(status);
+        message.setLayout(
+                new BoxLayout(message, BoxLayout.Y_AXIS)
+        );
 
+        message.add(status);
 
         foot.add(message, BorderLayout.WEST);
 
@@ -230,27 +337,42 @@ public class LiveSimulationPage extends JPanel {
         }
 
         try {
-            long seed = Long.parseLong(seedField.getText().trim());
+            long seed = Long.parseLong(
+                    seedField.getText().trim()
+            );
 
             Settings settings = new Settings(
                     (Integer) daysBox.getValue(),
                     (Integer) demandBox.getValue(),
                     seed,
-                    (Scenario) scenarioBox.getSelectedItem());
+                    (Scenario) scenarioBox.getSelectedItem()
+            );
 
             playTimer.stop();
+
             engine.start(settings);
+
+            for (int i = 0;
+                    i < Math.min(3, settings.days());
+                    i++) {
+                engine.advanceDay();
+            }
 
             lastSettings = settings;
             savedThisRun = false;
 
-            status.setText("Started " + scenarioName(settings.scenario())
-                    + " with seed " + seed + ".");
+            status.setText(
+                    "Started " + scenarioName(settings.scenario())
+                    + " with seed " + seed + "."
+            );
 
             refreshResults();
 
         } catch (NumberFormatException e) {
-            warning("The random seed must be a whole number within the long integer range.");
+            warning(
+                    "The random seed must be a whole number "
+                    + "within the long integer range."
+            );
 
         } catch (RuntimeException e) {
             showError(e.getMessage());
@@ -264,7 +386,14 @@ public class LiveSimulationPage extends JPanel {
 
         try {
             playTimer.stop();
+
             engine.start(lastSettings);
+
+            for (int i = 0;
+                    i < Math.min(3, lastSettings.days());
+                    i++) {
+                engine.advanceDay();
+            }
 
             savedThisRun = false;
             status.setText("Run restarted");
@@ -277,7 +406,10 @@ public class LiveSimulationPage extends JPanel {
     }
 
     private void advanceOneDay() {
-        if (busy || !engine.isStarted() || engine.isComplete()) {
+        if (busy
+                || !engine.isStarted()
+                || engine.isComplete()) {
+
             playTimer.stop();
             updateButtons();
             return;
@@ -286,10 +418,12 @@ public class LiveSimulationPage extends JPanel {
         try {
             DayResult day = engine.advanceDay();
 
-            status.setText("Day " + day.day() + ": "
+            status.setText(
+                    "Day " + day.day() + ": "
                     + day.sold() + " sold, "
                     + day.missed() + " unmet, "
-                    + day.transferred() + " transferred.");
+                    + day.transferred() + " transferred."
+            );
 
             if (engine.isComplete()) {
                 playTimer.stop();
@@ -305,7 +439,9 @@ public class LiveSimulationPage extends JPanel {
     }
 
     private void togglePlay() {
-        if (busy || !engine.isStarted() || engine.isComplete()) {
+        if (busy
+                || !engine.isStarted()
+                || engine.isComplete()) {
             return;
         }
 
@@ -321,13 +457,17 @@ public class LiveSimulationPage extends JPanel {
     }
 
     private void runAll() {
-        if (busy || !engine.isStarted() || engine.isComplete()) {
+        if (busy
+                || !engine.isStarted()
+                || engine.isComplete()) {
             return;
         }
 
         playTimer.stop();
+
         busy = true;
         status.setText("Running the remaining simulation days...");
+
         updateButtons();
 
         SwingWorker<Void, Void> worker = new SwingWorker<>() {
@@ -342,21 +482,24 @@ public class LiveSimulationPage extends JPanel {
             protected void done() {
                 try {
                     get();
-                    status.setText(
-                            "Simulation complete");
+                    status.setText("Simulation complete");
 
                 } catch (InterruptedException e) {
                     Thread.currentThread().interrupt();
                     status.setText("Simulation interrupted.");
 
                 } catch (ExecutionException e) {
-                    status.setText("Simulation stopped due to an error.");
+                    status.setText(
+                            "Simulation stopped due to an error."
+                    );
 
                     Throwable cause = e.getCause();
 
-                    showError(cause == null
+                    showError(
+                            cause == null
                             ? e.getMessage()
-                            : cause.getMessage());
+                            : cause.getMessage()
+                    );
 
                 } finally {
                     busy = false;
@@ -369,17 +512,22 @@ public class LiveSimulationPage extends JPanel {
     }
 
     private void saveHistory() {
-        if (busy || !engine.isComplete() || savedThisRun) {
+        if (busy
+                || !engine.isComplete()
+                || savedThisRun) {
             return;
         }
 
         int choice = JOptionPane.showConfirmDialog(
                 this,
-                "Save this run's generated demand to the Simulated data source?\n"
-                + "It will not alter real stock or manual observations.",
+                "Save this run's generated demand "
+                + "to the Simulated data source?\n"
+                + "It will not alter real stock "
+                + "or manual observations.",
                 "Save Simulation Results",
                 JOptionPane.YES_NO_OPTION,
-                JOptionPane.QUESTION_MESSAGE);
+                JOptionPane.QUESTION_MESSAGE
+        );
 
         if (choice != JOptionPane.YES_OPTION) {
             return;
@@ -387,15 +535,21 @@ public class LiveSimulationPage extends JPanel {
 
         try {
             int count = engine.saveSimulatedDemand(analytics);
+
             savedThisRun = true;
 
-            status.setText("Saved " + count + " simulated demand observations.");
+            status.setText(
+                    "Saved " + count
+                    + " simulated demand observations."
+            );
 
             JOptionPane.showMessageDialog(
                     this,
-                    "Saved " + count + " observations to Demand Analytics.",
+                    "Saved " + count
+                    + " observations to Demand Analytics.",
                     "Simulation Saved",
-                    JOptionPane.INFORMATION_MESSAGE);
+                    JOptionPane.INFORMATION_MESSAGE
+            );
 
             updateButtons();
 
@@ -405,6 +559,39 @@ public class LiveSimulationPage extends JPanel {
     }
 
     public void refreshResults() {
+        if (!initialPreviewStarted
+                && isShowing()
+                && !engine.isStarted()) {
+
+            initialPreviewStarted = true;
+
+            try {
+                Settings settings = new Settings(
+                        (Integer) daysBox.getValue(),
+                        (Integer) demandBox.getValue(),
+                        Long.parseLong(seedField.getText().trim()),
+                        (Scenario) scenarioBox.getSelectedItem()
+                );
+
+                engine.start(settings);
+                lastSettings = settings;
+
+                for (int i = 0;
+                        i < Math.min(3, settings.days());
+                        i++) {
+                    engine.advanceDay();
+                }
+
+                status.setText(
+                        "Simulation started: "
+                        + scenarioName(settings.scenario())
+                );
+
+            } catch (RuntimeException e) {
+                status.setText(e.getMessage());
+            }
+        }
+
         if (!engine.isStarted()) {
             daysValue.setText("—");
             soldValue.setText("—");
@@ -419,6 +606,7 @@ public class LiveSimulationPage extends JPanel {
             eventsModel.setRowCount(0);
 
             chart.setData(List.of());
+
             updateButtons();
             return;
         }
@@ -426,26 +614,43 @@ public class LiveSimulationPage extends JPanel {
         Summary summary = engine.getSummary();
 
         daysValue.setText(
-                summary.daysCompleted() + " / " + summary.totalDays());
+                summary.daysCompleted()
+                + " / "
+                + summary.totalDays()
+        );
 
-        soldValue.setText(String.valueOf(summary.sold()));
-        missedValue.setText(String.valueOf(summary.missed()));
-        transferredValue.setText(String.valueOf(summary.transferred()));
+        soldValue.setText(
+                String.valueOf(summary.sold())
+        );
+
+        missedValue.setText(
+                String.valueOf(summary.missed())
+        );
+
+        transferredValue.setText(
+                String.valueOf(summary.transferred())
+        );
 
         String fillRate = summary.requested() == 0
                 ? "—"
                 : String.format(
                         Locale.UK,
                         "%.1f%%",
-                        summary.sold() * 100.0 / summary.requested());
+                        summary.sold() * 100.0
+                        / summary.requested()
+                );
 
         chartInfo.setText(
                 "Demand fulfilment: " + fillRate
                 + "  •  Low-stock store records: "
-                + summary.lowStockRecords());
+                + summary.lowStockRecords()
+        );
 
         progress.setText(
-                summary.complete() ? "Completed" : "In progress");
+                summary.complete()
+                ? "Completed"
+                : "In progress"
+        );
 
         List<DayResult> days = engine.getDailyResults();
 
@@ -471,12 +676,15 @@ public class LiveSimulationPage extends JPanel {
             stockModel.addRow(new Object[]{
                 stock.locationId(),
                 stock.productCode(),
-                stock.type() == com.wahaj.optistock.model.Stock.LocationType.STORE
-                        ? "Retail Store" : "Distribution Centre",
+                stock.type()
+                == com.wahaj.optistock.model.Stock.LocationType.STORE
+                        ? "Retail Store"
+                        : "Distribution Centre",
                 stock.quantity(),
                 stock.minimum(),
                 stock.quantity() < stock.minimum()
-                        ? "Low Stock" : "Available"
+                        ? "Low Stock"
+                        : "Available"
             });
         }
 
@@ -497,18 +705,33 @@ public class LiveSimulationPage extends JPanel {
         boolean unfinished = started && !engine.isComplete();
 
         startButton.setEnabled(!busy);
+
         nextButton.setEnabled(
-                !busy && unfinished && !playTimer.isRunning());
+                !busy
+                && unfinished
+                && !playTimer.isRunning()
+        );
 
         playButton.setEnabled(!busy && unfinished);
+
         playButton.setText(
-                playTimer.isRunning() ? "Pause" : "Auto Play");
+                playTimer.isRunning()
+                ? "Pause"
+                : "Auto Play"
+        );
 
         runButton.setEnabled(!busy && unfinished);
-        restartButton.setEnabled(!busy && lastSettings != null);
+
+        restartButton.setEnabled(
+                !busy && lastSettings != null
+        );
 
         saveButton.setEnabled(
-                !busy && started && engine.isComplete() && !savedThisRun);
+                !busy
+                && started
+                && engine.isComplete()
+                && !savedThisRun
+        );
 
         scenarioBox.setEnabled(!busy);
         daysBox.setEnabled(!busy);
@@ -530,16 +753,22 @@ public class LiveSimulationPage extends JPanel {
 
         panel.setBorder(BorderFactory.createCompoundBorder(
                 BorderFactory.createLineBorder(BORDER),
-                new EmptyBorder(8, 10, 8, 10)));
+                new EmptyBorder(8, 10, 8, 10)
+        ));
 
         panel.add(
                 label(title, 11, Font.PLAIN, MUTED),
-                BorderLayout.NORTH);
+                BorderLayout.NORTH
+        );
 
-        value.setFont(new Font("Segoe UI", Font.BOLD, 22));
+        value.setFont(
+                new Font("Segoe UI", Font.BOLD, 22)
+        );
+
         value.setForeground(INK);
 
         panel.add(value, BorderLayout.CENTER);
+
         return panel;
     }
 
@@ -549,16 +778,24 @@ public class LiveSimulationPage extends JPanel {
 
         panel.setBorder(BorderFactory.createCompoundBorder(
                 BorderFactory.createLineBorder(BORDER),
-                new EmptyBorder(8, 10, 8, 10)));
+                new EmptyBorder(8, 10, 8, 10)
+        ));
 
         return panel;
     }
 
     private static JLabel label(
-            String title, int size, int style, Color color) {
+            String title,
+            int size,
+            int style,
+            Color color) {
 
         JLabel label = new JLabel(title);
-        label.setFont(new Font("Segoe UI", style, size));
+
+        label.setFont(
+                new Font("Segoe UI", style, size)
+        );
+
         label.setForeground(color);
         label.setAlignmentX(Component.LEFT_ALIGNMENT);
 
@@ -566,30 +803,50 @@ public class LiveSimulationPage extends JPanel {
     }
 
     private static JButton button(
-            String title, Color background, Color foreground) {
+            String title,
+            Color background,
+            Color foreground) {
 
         JButton button = new JButton(title);
 
-        button.setFont(new Font("Segoe UI", Font.BOLD, 12));
+        button.setFont(
+                new Font("Segoe UI", Font.BOLD, 12)
+        );
+
         button.setBackground(background);
         button.setForeground(foreground);
         button.setFocusPainted(false);
-        button.setBorder(new EmptyBorder(8, 10, 8, 10));
+
+        button.setBorder(
+                new EmptyBorder(8, 10, 8, 10)
+        );
 
         button.setCursor(
-                Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
+                Cursor.getPredefinedCursor(Cursor.HAND_CURSOR)
+        );
 
         return button;
     }
 
-    private static JLabel legendLabel(String title, Color color) {
-        return label("●  " + title, 11, Font.PLAIN, color);
+    private static JLabel legendLabel(
+            String title, Color color) {
+
+        return label(
+                "●  " + title,
+                11,
+                Font.PLAIN,
+                color
+        );
     }
 
-    private static DefaultTableModel tableModel(String... columns) {
+    private static DefaultTableModel tableModel(
+            String... columns) {
+
         return new DefaultTableModel(columns, 0) {
             @Override
-            public boolean isCellEditable(int row, int column) {
+            public boolean isCellEditable(
+                    int row,
+                    int column) {
                 return false;
             }
         };
@@ -598,27 +855,40 @@ public class LiveSimulationPage extends JPanel {
     private JScrollPane table(DefaultTableModel model) {
         JTable table = new JTable(model);
 
-        table.setFont(new Font("Segoe UI", Font.PLAIN, 12));
+        table.setFont(
+                new Font("Segoe UI", Font.PLAIN, 12)
+        );
+
         table.setRowHeight(28);
         table.setShowGrid(false);
         table.setFillsViewportHeight(true);
         table.setAutoCreateRowSorter(true);
-        table.setSelectionBackground(new Color(223, 246, 237));
+
+        table.setSelectionBackground(
+                new Color(223, 246, 237)
+        );
+
         table.setSelectionForeground(INK);
 
         table.getTableHeader().setFont(
-                new Font("Segoe UI", Font.BOLD, 11));
+                new Font("Segoe UI", Font.BOLD, 11)
+        );
 
         table.getTableHeader().setBackground(
-                new Color(238, 244, 248));
+                new Color(238, 244, 248)
+        );
 
         table.getTableHeader().setForeground(INK);
-        table.getTableHeader().setPreferredSize(new Dimension(0, 30));
+
+        table.getTableHeader().setPreferredSize(
+                new Dimension(0, 30)
+        );
 
         JScrollPane scroll = new JScrollPane(table);
 
         scroll.setBorder(
-                BorderFactory.createLineBorder(BORDER));
+                BorderFactory.createLineBorder(BORDER)
+        );
 
         scroll.getViewport().setBackground(Color.WHITE);
 
@@ -630,7 +900,8 @@ public class LiveSimulationPage extends JPanel {
                 this,
                 message,
                 "Live Simulation",
-                JOptionPane.WARNING_MESSAGE);
+                JOptionPane.WARNING_MESSAGE
+        );
     }
 
     private void showError(String message) {
@@ -640,7 +911,8 @@ public class LiveSimulationPage extends JPanel {
                         ? "An unexpected simulation error occurred."
                         : message,
                 "Simulation Error",
-                JOptionPane.ERROR_MESSAGE);
+                JOptionPane.ERROR_MESSAGE
+        );
     }
 
     private static class SimulationChart extends JPanel {
@@ -665,17 +937,27 @@ public class LiveSimulationPage extends JPanel {
 
             g.setRenderingHint(
                     RenderingHints.KEY_ANTIALIASING,
-                    RenderingHints.VALUE_ANTIALIAS_ON);
+                    RenderingHints.VALUE_ANTIALIAS_ON
+            );
 
             int left = 40;
-            int right = Math.max(left + 25, getWidth() - 15);
+            int right = Math.max(
+                    left + 25,
+                    getWidth() - 15
+            );
+
             int top = 24;
-            int bottom = Math.max(top + 30, getHeight() - 31);
+            int bottom = Math.max(
+                    top + 30,
+                    getHeight() - 31
+            );
 
             int width = right - left;
             int height = bottom - top;
 
-            g.setFont(new Font("Segoe UI", Font.PLAIN, 10));
+            g.setFont(
+                    new Font("Segoe UI", Font.PLAIN, 10)
+            );
 
             if (days.isEmpty()) {
                 g.setColor(MUTED);
@@ -683,7 +965,8 @@ public class LiveSimulationPage extends JPanel {
                 g.drawString(
                         "Run at least one day to see the demand chart.",
                         left,
-                        top + height / 2);
+                        top + height / 2
+                );
 
                 g.dispose();
                 return;
@@ -692,22 +975,32 @@ public class LiveSimulationPage extends JPanel {
             long maximum = 1;
 
             for (DayResult day : days) {
-                maximum = Math.max(maximum, day.requested());
+                maximum = Math.max(
+                        maximum,
+                        day.requested()
+                );
             }
 
             for (int line = 0; line <= 3; line++) {
                 int y = bottom - line * height / 3;
 
-                g.setColor(new Color(230, 237, 241));
+                g.setColor(
+                        new Color(230, 237, 241)
+                );
+
                 g.drawLine(left, y, right, y);
 
                 g.setColor(MUTED);
 
                 g.drawString(
                         String.valueOf(
-                                Math.round(maximum * line / 3.0)),
+                                Math.round(
+                                        maximum * line / 3.0
+                                )
+                        ),
                         1,
-                        y + 4);
+                        y + 4
+                );
             }
 
             Path2D requested = new Path2D.Double();
@@ -720,16 +1013,21 @@ public class LiveSimulationPage extends JPanel {
                 double x = left + (
                         days.size() == 1
                                 ? width / 2.0
-                                : width * i / (double) (days.size() - 1));
+                                : width * i
+                                / (double) (days.size() - 1)
+                );
 
                 double yRequested = bottom
-                        - day.requested() * (double) height / maximum;
+                        - day.requested()
+                        * (double) height / maximum;
 
                 double ySold = bottom
-                        - day.sold() * (double) height / maximum;
+                        - day.sold()
+                        * (double) height / maximum;
 
                 double yMissed = bottom
-                        - day.missed() * (double) height / maximum;
+                        - day.missed()
+                        * (double) height / maximum;
 
                 if (i == 0) {
                     requested.moveTo(x, yRequested);
@@ -745,7 +1043,8 @@ public class LiveSimulationPage extends JPanel {
             g.setStroke(new BasicStroke(
                     2f,
                     BasicStroke.CAP_ROUND,
-                    BasicStroke.JOIN_ROUND));
+                    BasicStroke.JOIN_ROUND
+            ));
 
             g.setColor(NAVY);
             g.draw(requested);
@@ -764,39 +1063,59 @@ public class LiveSimulationPage extends JPanel {
                         g,
                         x,
                         bottom - (int) (
-                                day.requested() * (double) height / maximum),
-                        NAVY);
+                                day.requested()
+                                * (double) height / maximum
+                        ),
+                        NAVY
+                );
 
                 drawDot(
                         g,
                         x,
                         bottom - (int) (
-                                day.sold() * (double) height / maximum),
-                        GREEN);
+                                day.sold()
+                                * (double) height / maximum
+                        ),
+                        GREEN
+                );
 
                 drawDot(
                         g,
                         x,
                         bottom - (int) (
-                                day.missed() * (double) height / maximum),
-                        RED);
+                                day.missed()
+                                * (double) height / maximum
+                        ),
+                        RED
+                );
             }
 
             g.setColor(MUTED);
-            g.drawString("Day 1", left, bottom + 20);
 
-            String end = "Day " + days.get(days.size() - 1).day();
+            g.drawString(
+                    "Day 1",
+                    left,
+                    bottom + 20
+            );
+
+            String end = "Day "
+                    + days.get(days.size() - 1).day();
 
             g.drawString(
                     end,
-                    right - g.getFontMetrics().stringWidth(end),
-                    bottom + 20);
+                    right - g.getFontMetrics()
+                            .stringWidth(end),
+                    bottom + 20
+            );
 
             g.dispose();
         }
 
         private void drawDot(
-                Graphics2D g, int x, int y, Color color) {
+                Graphics2D g,
+                int x,
+                int y,
+                Color color) {
 
             g.setColor(color);
             g.fillOval(x - 4, y - 4, 8, 8);
